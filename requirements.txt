@@ -1,0 +1,23 @@
+# RAG Demo Dependencies
+# ====================
+
+# Web Framework
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+
+# Environment Variables
+python-dotenv>=1.0.0
+
+# Haystack RAG Framework
+haystack-ai>=2.0.0
+
+# Embeddings
+sentence-transformers>=2.2.0
+
+# Hugging Face Transformers (for local LLM)
+transformers>=4.36.0
+torch>=2.0.0
+accelerate>=0.25.0
+
+# Optional: For faster inference on GPU
+# bitsandbytes>=0.41.0

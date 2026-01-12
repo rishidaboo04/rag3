@@ -1,0 +1,184 @@
+================================================================================
+                    RAG DEMO - SETUP AND USAGE GUIDE
+================================================================================
+
+This document explains how to set up and run the RAG (Retrieval-Augmented 
+Generation) demo on a Linux-based system.
+
+
+================================================================================
+QUICK START (Recommended)
+================================================================================
+
+1. Open a terminal and navigate to the project directory:
+   
+   cd /path/to/RAG_DEMO
+
+2. Make the setup script executable and run it:
+
+   chmod +x setup.sh
+   ./setup.sh
+
+This will automatically create a virtual environment, install dependencies,
+and offer to start the application.
+
+
+================================================================================
+MANUAL SETUP (If the script doesn't work)
+================================================================================
+
+STEP 1: Install Python 3.10+
+----------------------------
+Check if Python is installed:
+
+   python3 --version
+
+If not installed, install it:
+
+   # Ubuntu / Debian
+   sudo apt update
+   sudo apt install python3 python3-pip python3-venv
+
+   # Fedora / RHEL
+   sudo dnf install python3 python3-pip
+
+   # Arch Linux
+   sudo pacman -S python python-pip
+
+
+STEP 2: Create a Virtual Environment
+-------------------------------------
+Navigate to the project directory and create a virtual environment:
+
+   cd /path/to/RAG_DEMO
+   python3 -m venv venv
+
+
+STEP 3: Activate the Virtual Environment
+-----------------------------------------
+   source venv/bin/activate
+
+You should see (venv) at the start of your terminal prompt.
+
+
+STEP 4: Install Dependencies
+----------------------------
+   pip install --upgrade pip
+   pip install -r requirements.txt
+
+Note: This may take several minutes as it downloads the LLM model (~14GB for
+Zephyr-7B-Beta). Ensure you have sufficient disk space and a stable internet
+connection.
+
+
+STEP 5: Run the Application
+---------------------------
+   python app.py
+
+The server will start on http://localhost:8000
+
+
+================================================================================
+ACCESSING THE APPLICATION
+================================================================================
+
+Once the server is running, open a web browser and go to:
+
+   http://localhost:8000
+
+You can also access the API documentation at:
+
+   http://localhost:8000/docs
+
+
+================================================================================
+DEMO ACCOUNTS
+================================================================================
+
+| Username | Password   | Access Level              |
+|----------|------------|---------------------------|
+| alice    | hr123      | HR Department only        |
+| bob      | eng456     | Engineering only          |
+| carol    | phys789    | Physics only              |
+| david    | multi999   | Engineering + Physics     |
+| admin    | admin000   | All departments           |
+
+
+================================================================================
+TROUBLESHOOTING
+================================================================================
+
+Problem: "ModuleNotFoundError: No module named 'xxx'"
+Solution: Make sure you've activated the virtual environment and installed
+          requirements:
+          
+   source venv/bin/activate
+   pip install -r requirements.txt
+
+
+Problem: "CUDA out of memory" or slow generation
+Solution: Zephyr-7B is a large model. If you don't have a GPU with 16GB+ VRAM,
+          the model will run on CPU (slow). Options:
+          
+   1. Use a smaller model by editing app.py:
+      Change: model="HuggingFaceH4/zephyr-7b-beta"
+      To:     model="HuggingFaceTB/SmolLM2-1.7B-Instruct"
+   
+   2. Use quantization (requires bitsandbytes):
+      pip install bitsandbytes
+      Then add to generation_kwargs: load_in_4bit=True
+
+
+Problem: "Address already in use"
+Solution: Another process is using port 8000. Either:
+          
+   1. Kill the existing process:
+      lsof -i :8000
+      kill -9 <PID>
+   
+   2. Or use a different port:
+      Edit app.py and change port=8000 to another port
+
+
+Problem: Download takes too long / fails
+Solution: The model is ~14GB. If download fails:
+          
+   1. Check your internet connection
+   2. Try setting a longer timeout:
+      export HF_HUB_DOWNLOAD_TIMEOUT=600
+   3. Pre-download the model:
+      python -c "from transformers import AutoModelForCausalLM; AutoModelForCausalLM.from_pretrained('HuggingFaceH4/zephyr-7b-beta')"
+
+
+================================================================================
+DEACTIVATING THE VIRTUAL ENVIRONMENT
+================================================================================
+
+When you're done, deactivate the virtual environment:
+
+   deactivate
+
+
+================================================================================
+RUNNING AS A BACKGROUND SERVICE (Optional)
+================================================================================
+
+To run the server in the background:
+
+   nohup python app.py > server.log 2>&1 &
+
+To stop it:
+
+   pkill -f "python app.py"
+
+
+================================================================================
+SUPPORT
+================================================================================
+
+For issues with:
+- Haystack: https://github.com/deepset-ai/haystack
+- Transformers: https://github.com/huggingface/transformers
+- FastAPI: https://github.com/tiangolo/fastapi
+
+================================================================================

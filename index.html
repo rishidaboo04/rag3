@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG Document Search</title>
+    <style>
+        /* ============================================
+           CSS STYLES - Clean, Professional Design
+           ============================================ */
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            color: #1e293b;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* Container */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* Header */
+        header {
+            background: #0f172a;
+            color: white;
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.15);
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .user-details {
+            text-align: right;
+        }
+
+        .user-name {
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .access-level {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Buttons */
+        button {
+            cursor: pointer;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        button:focus {
+            outline: 2px solid #3b82f6;
+            outline-offset: 2px;
+        }
+
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-logout {
+            background: transparent;
+            color: #94a3b8;
+            border: 1px solid #334155;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+        }
+
+        .btn-logout:hover:not(:disabled) {
+            background: #1e293b;
+            color: white;
+            border-color: #475569;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 4px 20px rgba(0, 0, 0, 0.03);
+            border: 1px solid #e2e8f0;
+        }
+
+        .card h2 {
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            color: #0f172a;
+            font-weight: 600;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #475569;
+            font-size: 0.9rem;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+            background: #f8fafc;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        /* Info box for login page */
+        .info-box {
+            background: #f1f5f9;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 24px;
+            font-size: 0.9rem;
+            color: #475569;
+        }
+
+        .info-box h3 {
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+            color: #0f172a;
+        }
+
+        .info-box code {
+            background: #e2e8f0;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.85rem;
+        }
+
+        .info-box p {
+            margin: 6px 0;
+        }
+
+        /* Demo credentials */
+        .demo-credentials {
+            background: #fefce8;
+            border: 1px solid #fef08a;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-top: 20px;
+            font-size: 0.85rem;
+        }
+
+        .demo-credentials h4 {
+            margin-bottom: 10px;
+            color: #854d0e;
+            font-size: 0.9rem;
+        }
+
+        .demo-credentials ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 6px;
+        }
+
+        .demo-credentials li {
+            font-family: 'Consolas', 'Monaco', monospace;
+            color: #713f12;
+        }
+
+        /* Messages */
+        .message {
+            padding: 14px 18px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+            font-size: 0.95rem;
+        }
+
+        .message.error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+        }
+
+        .message.visible {
+            display: block;
+        }
+
+        /* Loading */
+        .loading {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            color: #64748b;
+            margin-top: 16px;
+        }
+
+        .loading.visible {
+            display: flex;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #e2e8f0;
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Answer section */
+        .answer-section {
+            background: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 100%);
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .answer-section h3 {
+            color: #1e40af;
+            margin-bottom: 16px;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .answer-content {
+            font-size: 1.05rem;
+            line-height: 1.8;
+            color: #1e293b;
+            white-space: pre-wrap;
+        }
+
+        /* Documents list */
+        .documents-section h3 {
+            font-size: 1rem;
+            margin-bottom: 16px;
+            color: #0f172a;
+            font-weight: 600;
+        }
+
+        .documents-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .document-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.2s ease;
+        }
+
+        .document-item:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .document-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .document-title {
+            font-weight: 600;
+            color: #0f172a;
+            font-size: 1rem;
+        }
+
+        .document-meta {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .document-department {
+            background: #e2e8f0;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            font-weight: 500;
+        }
+
+        .document-score {
+            background: #dcfce7;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            color: #166534;
+            font-weight: 500;
+        }
+
+        .document-content {
+            color: #64748b;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .expand-toggle {
+            background: none;
+            border: none;
+            color: #3b82f6;
+            padding: 8px 0;
+            font-size: 0.9rem;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .expand-toggle:hover {
+            color: #2563eb;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #94a3b8;
+        }
+
+        .empty-state p {
+            font-size: 1rem;
+        }
+
+        /* Hidden utility */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Query form layout */
+        .query-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 8px;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px 16px;
+            }
+
+            header {
+                flex-direction: column;
+                gap: 16px;
+                text-align: center;
+            }
+
+            .user-info {
+                flex-direction: column;
+            }
+
+            .user-details {
+                text-align: center;
+            }
+
+            .card {
+                padding: 24px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>RAG Document Search</h1>
+            <div id="userInfoSection" class="user-info hidden">
+                <div class="user-details">
+                    <div id="userName" class="user-name"></div>
+                    <div id="accessLevel" class="access-level"></div>
+                </div>
+                <button id="logoutBtn" class="btn-logout" aria-label="Logout">Logout</button>
+            </div>
+        </header>
+
+        <!-- Login Section -->
+        <section id="loginSection" class="card">
+            <h2>Sign In</h2>
+
+            <!-- How to run info -->
+            <div class="info-box">
+                <h3>Setup Instructions</h3>
+                <p>Run the server: <code>python app.py</code></p>
+                <p>Then open: <code>http://localhost:8000</code></p>
+            </div>
+
+            <div id="loginMessage" class="message"></div>
+
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" placeholder="Enter username" required
+                        aria-required="true">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="Enter password" required
+                        aria-required="true">
+                </div>
+                <button type="submit" class="btn-primary" id="loginBtn">Sign In</button>
+                <div id="loginLoading" class="loading">
+                    <div class="spinner"></div>
+                    <span>Authenticating...</span>
+                </div>
+            </form>
+
+            <div class="demo-credentials">
+                <h4>Demo Accounts</h4>
+                <ul>
+                    <li>alice / hr123</li>
+                    <li>bob / eng456</li>
+                    <li>carol / phys789</li>
+                    <li>david / multi999</li>
+                    <li>admin / admin000</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Main App Section -->
+        <section id="appSection" class="hidden">
+            <!-- Query Input -->
+            <div class="card">
+                <h2>Ask a Question</h2>
+                <div id="queryMessage" class="message"></div>
+
+                <form id="queryForm">
+                    <div class="form-group">
+                        <label for="question">Your Question</label>
+                        <textarea id="question" name="question" placeholder="Enter your question here..." required
+                            aria-required="true"></textarea>
+                    </div>
+                    <div class="query-actions">
+                        <button type="submit" class="btn-primary" id="askBtn">Ask</button>
+                    </div>
+                    <div id="queryLoading" class="loading">
+                        <div class="spinner"></div>
+                        <span>Processing your query...</span>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Answer Section -->
+            <div id="answerSection" class="hidden">
+                <div class="answer-section">
+                    <h3>Answer</h3>
+                    <div id="answerContent" class="answer-content"></div>
+                </div>
+            </div>
+
+            <!-- Retrieved Documents -->
+            <div id="documentsSection" class="card hidden">
+                <div class="documents-section">
+                    <h3>Retrieved Documents</h3>
+                    <div id="documentsList" class="documents-list"></div>
+                </div>
+            </div>
+
+            <!-- Empty state -->
+            <div id="emptyResults" class="card hidden">
+                <div class="empty-state">
+                    <p>Enter a question above to search the knowledge base.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIGURATION
+        // ============================================
+        // The frontend is served from the same FastAPI server as the API,
+        // so we use an empty base URL (same origin).
+        // If you need to run separately, change to: const API_BASE = "http://localhost:8000"
+        const API_BASE = "";
+
+        // Default top_k value (hidden from UI but still sent to API)
+        const DEFAULT_TOP_K = 3;
+
+        // ============================================
+        // DOM ELEMENT REFERENCES
+        // ============================================
+        const loginSection = document.getElementById('loginSection');
+        const appSection = document.getElementById('appSection');
+        const loginForm = document.getElementById('loginForm');
+        const loginBtn = document.getElementById('loginBtn');
+        const loginLoading = document.getElementById('loginLoading');
+        const loginMessage = document.getElementById('loginMessage');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+
+        const userInfoSection = document.getElementById('userInfoSection');
+        const userNameEl = document.getElementById('userName');
+        const accessLevelEl = document.getElementById('accessLevel');
+        const logoutBtn = document.getElementById('logoutBtn');
+
+        const queryForm = document.getElementById('queryForm');
+        const askBtn = document.getElementById('askBtn');
+        const queryLoading = document.getElementById('queryLoading');
+        const queryMessage = document.getElementById('queryMessage');
+        const questionInput = document.getElementById('question');
+
+        const answerSection = document.getElementById('answerSection');
+        const answerContent = document.getElementById('answerContent');
+
+        const documentsSection = document.getElementById('documentsSection');
+        const documentsList = document.getElementById('documentsList');
+        const emptyResults = document.getElementById('emptyResults');
+
+        // ============================================
+        // STATE
+        // ============================================
+        let currentUser = null;
+        let currentAccessLevel = null;
+
+        // ============================================
+        // UTILITY FUNCTIONS
+        // ============================================
+
+        /**
+         * Sanitize a string to prevent XSS attacks when inserting into HTML.
+         * @param {string} str - The string to sanitize.
+         * @returns {string} - Sanitized HTML-safe string.
+         */
+        function sanitizeHTML(str) {
+            if (str === null || str === undefined) return '';
+            const temp = document.createElement('div');
+            temp.textContent = String(str);
+            return temp.innerHTML;
+        }
+
+        /**
+         * Show a message element with specified type.
+         * @param {HTMLElement} element - The message element.
+         * @param {string} message - The message text.
+         * @param {string} type - 'error' or 'success'.
+         */
+        function showMessage(element, message, type) {
+            element.textContent = message;
+            element.className = `message visible ${type}`;
+        }
+
+        /**
+         * Hide a message element.
+         * @param {HTMLElement} element - The message element to hide.
+         */
+        function hideMessage(element) {
+            element.className = 'message';
+        }
+
+        /**
+         * Get token from localStorage.
+         * @returns {string|null} - The stored token or null.
+         */
+        function getToken() {
+            return localStorage.getItem('rag_token');
+        }
+
+        /**
+         * Save token to localStorage.
+         * @param {string} token - The token to save.
+         */
+        function saveToken(token) {
+            localStorage.setItem('rag_token', token);
+        }
+
+        /**
+         * Clear token from localStorage.
+         */
+        function clearToken() {
+            localStorage.removeItem('rag_token');
+        }
+
+        // ============================================
+        // API HELPER
+        // ============================================
+
+        /**
+         * Make an API request with automatic header attachment and JSON parsing.
+         * Handles 401 responses by clearing token and forcing re-login.
+         * 
+         * @param {string} path - API endpoint path (e.g., '/login').
+         * @param {Object} opts - Fetch options (method, body, etc.).
+         * @returns {Promise<Object>} - Parsed JSON response.
+         * @throws {Error} - Throws on network or API errors.
+         */
+        async function api(path, opts = {}) {
+            const url = `${API_BASE}${path}`;
+            const token = getToken();
+
+            // Build headers
+            const headers = {
+                'Content-Type': 'application/json',
+                ...opts.headers
+            };
+
+            // Attach Authorization header if token exists
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            // Make the request
+            let response;
+            try {
+                response = await fetch(url, {
+                    ...opts,
+                    headers
+                });
+            } catch (networkError) {
+                throw new Error(`Network error: Unable to reach the server at ${API_BASE}. Is the backend running?`);
+            }
+
+            // Handle 401 Unauthorized - force re-login
+            if (response.status === 401) {
+                clearToken();
+                currentUser = null;
+                currentAccessLevel = null;
+                showLoginUI();
+                throw new Error('Session expired. Please sign in again.');
+            }
+
+            // Attempt to parse JSON response
+            let data;
+            try {
+                data = await response.json();
+            } catch (jsonError) {
+                if (!response.ok) {
+                    throw new Error(`Server error (${response.status}): ${response.statusText}`);
+                }
+                return { success: true };
+            }
+
+            // Handle non-OK responses with error detail
+            if (!response.ok) {
+                const errorMessage = data.detail || data.message || data.error || `Error: ${response.status}`;
+                throw new Error(errorMessage);
+            }
+
+            return data;
+        }
+
+        // ============================================
+        // UI STATE MANAGEMENT
+        // ============================================
+
+        /**
+         * Show the login UI and hide the main app.
+         */
+        function showLoginUI() {
+            loginSection.classList.remove('hidden');
+            appSection.classList.add('hidden');
+            userInfoSection.classList.add('hidden');
+            hideMessage(loginMessage);
+        }
+
+        /**
+         * Show the main app UI and hide the login form.
+         * @param {string} username - The logged-in username.
+         * @param {string} accessLevel - The user's access level.
+         */
+        function showAppUI(username, accessLevel) {
+            loginSection.classList.add('hidden');
+            appSection.classList.remove('hidden');
+            userInfoSection.classList.remove('hidden');
+
+            userNameEl.textContent = username;
+            accessLevelEl.textContent = accessLevel;
+
+            // Reset query form state
+            hideMessage(queryMessage);
+            answerSection.classList.add('hidden');
+            documentsSection.classList.add('hidden');
+            emptyResults.classList.remove('hidden');
+        }
+
+        /**
+         * Set loading state for a button and loading indicator.
+         * @param {HTMLButtonElement} button - The button to disable.
+         * @param {HTMLElement} loadingEl - The loading indicator element.
+         * @param {boolean} isLoading - Whether loading is active.
+         */
+        function setLoading(button, loadingEl, isLoading) {
+            button.disabled = isLoading;
+            loadingEl.classList.toggle('visible', isLoading);
+        }
+
+        // ============================================
+        // LOGIN HANDLER
+        // ============================================
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideMessage(loginMessage);
+
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+
+            if (!username || !password) {
+                showMessage(loginMessage, 'Please enter both username and password.', 'error');
+                return;
+            }
+
+            setLoading(loginBtn, loginLoading, true);
+
+            try {
+                const data = await api('/login', {
+                    method: 'POST',
+                    body: JSON.stringify({ username, password })
+                });
+
+                // Save token and update state
+                saveToken(data.token);
+                currentUser = data.username;
+                currentAccessLevel = data.access_level;
+
+                // Show main app
+                showAppUI(data.username, data.access_level);
+
+                // Clear form
+                loginForm.reset();
+
+            } catch (error) {
+                showMessage(loginMessage, error.message, 'error');
+            } finally {
+                setLoading(loginBtn, loginLoading, false);
+            }
+        });
+
+        // ============================================
+        // LOGOUT HANDLER
+        // ============================================
+
+        logoutBtn.addEventListener('click', async () => {
+            logoutBtn.disabled = true;
+
+            try {
+                await api('/logout', { method: 'POST' });
+            } catch (error) {
+                // Even if logout fails on server, clear local state
+            }
+
+            // Clear local state
+            clearToken();
+            currentUser = null;
+            currentAccessLevel = null;
+
+            // Show login UI
+            showLoginUI();
+            logoutBtn.disabled = false;
+        });
+
+        // ============================================
+        // QUERY HANDLER
+        // ============================================
+
+        queryForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideMessage(queryMessage);
+
+            const question = questionInput.value.trim();
+
+            if (!question) {
+                showMessage(queryMessage, 'Please enter a question.', 'error');
+                return;
+            }
+
+            setLoading(askBtn, queryLoading, true);
+
+            try {
+                const data = await api('/query', {
+                    method: 'POST',
+                    body: JSON.stringify({ question, top_k: DEFAULT_TOP_K })
+                });
+
+                // Display answer
+                answerContent.textContent = data.answer || 'No answer returned.';
+                answerSection.classList.remove('hidden');
+
+                // Display retrieved documents
+                const docs = data.retrieved_documents || [];
+                documentsList.innerHTML = '';
+
+                if (docs.length > 0) {
+                    emptyResults.classList.add('hidden');
+                    documentsSection.classList.remove('hidden');
+
+                    docs.forEach((doc, index) => {
+                        const docEl = createDocumentElement(doc, index);
+                        documentsList.appendChild(docEl);
+                    });
+                } else {
+                    documentsSection.classList.add('hidden');
+                    emptyResults.classList.remove('hidden');
+                }
+
+            } catch (error) {
+                showMessage(queryMessage, error.message, 'error');
+            } finally {
+                setLoading(askBtn, queryLoading, false);
+            }
+        });
+
+        /**
+         * Create a document element with expandable content.
+         * @param {Object} doc - Document object with title, department, content, score.
+         * @param {number} index - Index of the document.
+         * @returns {HTMLElement} - The document element.
+         */
+        function createDocumentElement(doc, index) {
+            const el = document.createElement('div');
+            el.className = 'document-item';
+
+            const content = doc.content || '';
+            const previewLength = 300;
+            const isLong = content.length > previewLength;
+            const preview = isLong ? content.substring(0, previewLength) + '...' : content;
+
+            el.innerHTML = `
+                <div class="document-header">
+                    <span class="document-title">${sanitizeHTML(doc.title || 'Untitled')}</span>
+                    <div class="document-meta">
+                        <span class="document-department">${sanitizeHTML(doc.department || 'Unknown')}</span>
+                        ${doc.score !== undefined ? `<span class="document-score">Score: ${doc.score.toFixed(3)}</span>` : ''}
+                    </div>
+                </div>
+                <div class="document-content" id="doc-content-${index}">${sanitizeHTML(preview)}</div>
+                ${isLong ? `<button class="expand-toggle" data-index="${index}" data-expanded="false" aria-label="Expand document content">Show more</button>` : ''}
+            `;
+
+            // Store full content for expansion
+            if (isLong) {
+                const toggle = el.querySelector('.expand-toggle');
+                const contentEl = el.querySelector('.document-content');
+
+                toggle.addEventListener('click', () => {
+                    const expanded = toggle.dataset.expanded === 'true';
+                    if (expanded) {
+                        contentEl.textContent = preview;
+                        toggle.textContent = 'Show more';
+                        toggle.dataset.expanded = 'false';
+                    } else {
+                        contentEl.textContent = content;
+                        toggle.textContent = 'Show less';
+                        toggle.dataset.expanded = 'true';
+                    }
+                });
+            }
+
+            return el;
+        }
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+
+        /**
+         * Initialize the app on page load.
+         * Checks for existing token and attempts to restore session.
+         */
+        function init() {
+            const token = getToken();
+            if (token) {
+                // Show app UI with placeholder info (will be cleared on 401)
+                loginSection.classList.add('hidden');
+                appSection.classList.remove('hidden');
+                userInfoSection.classList.remove('hidden');
+                userNameEl.textContent = 'Session Active';
+                accessLevelEl.textContent = 'Verifying...';
+                emptyResults.classList.remove('hidden');
+            } else {
+                showLoginUI();
+            }
+        }
+
+        // Run initialization
+        init();
+    </script>
+</body>
+
+</html>
